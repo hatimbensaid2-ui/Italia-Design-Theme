@@ -38,6 +38,7 @@
       "blocks": {
         "usp_1": {
           "type": "usp",
+          "disabled": true,
           "settings": {
             "icon": "truck",
             "title": "Livraison Gratuite",
@@ -246,7 +247,6 @@
         "overline": "Inspiration",
         "title": "Shop the Look",
         "description": "Cliquez sur une photo pour découvrir le produit.",
-        "scroll_mobile": true,
         "bg": "white"
       }
     }
