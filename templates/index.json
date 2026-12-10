@@ -36,14 +36,6 @@
     "usp": {
       "type": "usp-bar",
       "blocks": {
-        "usp_1": {
-          "type": "usp",
-          "settings": {
-            "icon": "truck",
-            "title": "Livraison Gratuite",
-            "description": "Partout au Maroc dès 6 000 MAD"
-          }
-        },
         "usp_2": {
           "type": "usp",
           "settings": {
@@ -70,7 +62,6 @@
         }
       },
       "block_order": [
-        "usp_1",
         "usp_2",
         "usp_3",
         "usp_4"
@@ -246,7 +237,6 @@
         "overline": "Inspiration",
         "title": "Shop the Look",
         "description": "Cliquez sur une photo pour découvrir le produit.",
-        "scroll_mobile": true,
         "bg": "white"
       }
     }

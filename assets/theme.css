@@ -2913,3 +2913,16 @@ body.template-index main > section:first-child {
   .whatsapp-widget__btn { width: 52px; height: 52px; }
   .whatsapp-widget__tooltip { display: none; }
 }
+
+/* Keep the advantages balanced when three blocks are shown. */
+@media (min-width: 1101px) {
+  .usp-grid:has(> .usp-item:nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .usp-grid > .usp-item:nth-child(3):last-child {
+    grid-column: 1 / -1;
+  }
+}

@@ -6,19 +6,26 @@
       {% assign vid_class = 'hero__video-embed' %}
       {% if section.settings.video_display == 'letterbox' %}{% assign vid_class = 'hero__video-embed hero__video-embed--letterbox' %}{% endif %}
       {% if vid.type == 'youtube' %}
-        {% assign yt_start = section.settings.video_start | default: 0 %}
-        {% comment %} No loop/playlist params — those add YouTube's prev/next/pause controls. The IFrame API below loops the video (incl. at its natural end), keeping it always playing so no center button shows. {% endcomment %}
-        {% assign yt_src = 'https://www.youtube.com/embed/' | append: vid.id | append: '?autoplay=1&mute=1&controls=0&showinfo=0&modestbranding=1&rel=0&playsinline=1&disablekb=1&iv_load_policy=3&cc_load_policy=0&fs=0&color=white&enablejsapi=1&origin=' | append: request.origin | append: '&start=' | append: yt_start %}
-        <iframe id="hero-yt-{{ section.id }}"
-          class="{{ vid_class }}"
-          data-hero-yt
-          data-yt-id="{{ vid.id }}"
-          data-yt-start="{{ yt_start }}"
-          data-yt-end="{{ section.settings.video_end | default: 0 }}"
-          src="{{ yt_src }}"
-          frameborder="0" allow="autoplay; encrypted-media"
-          title="{{ section.settings.heading | escape }}"></iframe>
-        <div class="hero__video-cover" aria-hidden="true"></div>
+        <hero-background-video
+          class="hero__youtube"
+          data-video-id="{{ vid.id | escape }}"
+          data-video-class="{{ vid_class }}"
+          data-video-start="{{ section.settings.video_start | default: 0 }}"
+          data-video-end="{{ section.settings.video_end | default: 0 }}"
+        >
+          {% if section.settings.image %}
+            {{ section.settings.image | image_url: width: 1920 | image_tag: widths: '480, 680, 960, 1440, 1920', sizes: '100vw', loading: 'eager', alt: '' }}
+          {% endif %}
+          <button
+            type="button"
+            class="hero__video-toggle"
+            data-pause-label="{{ 'sections.hero.pause_video' | t | escape }}"
+            data-play-label="{{ 'sections.hero.play_video' | t | escape }}"
+            hidden
+          >
+            {{ 'sections.hero.pause_video' | t }}
+          </button>
+        </hero-background-video>
       {% elsif vid.type == 'vimeo' %}
         {% assign vm_src = 'https://player.vimeo.com/video/' | append: vid.id | append: '?autoplay=1&muted=1&loop=1&background=1' %}
         {% if section.settings.video_start != blank %}{% assign vm_src = vm_src | append: '#t=' | append: section.settings.video_start | append: 's' %}{% endif %}
@@ -26,12 +33,11 @@
           src="{{ vm_src }}"
           frameborder="0" allow="autoplay; fullscreen" allowfullscreen
           title="{{ section.settings.heading | escape }}"></iframe>
-      {% endif %}
-      {%- comment -%} Mobile poster: iOS blocks video autoplay (showing YouTube's button), so on phones we display a static image instead of the embed. {%- endcomment -%}
-      {% if section.settings.image %}
-        <img class="hero__media-mobile" src="{{ section.settings.image | image_url: width: 1200 }}" alt="{{ section.settings.heading | escape }}" loading="eager">
-      {% else %}
-        <div class="hero__media-mobile" style="background:linear-gradient(135deg,#1a1a1a 0%,#2d2d2d 100%);"></div>
+        {% if section.settings.image %}
+          <img class="hero__media-mobile" src="{{ section.settings.image | image_url: width: 1200 }}" alt="{{ section.settings.heading | escape }}" loading="eager">
+        {% else %}
+          <div class="hero__media-mobile" style="background:linear-gradient(135deg,#1a1a1a 0%,#2d2d2d 100%);"></div>
+        {% endif %}
       {% endif %}
     {% elsif section.settings.video_url != blank %}
       <video autoplay muted loop playsinline>
@@ -79,87 +85,202 @@
 
 </section>
 
-{% if section.settings.hero_video != blank and vid.type == 'youtube' %}
-<script>
-(function () {
-  var iframe = document.getElementById('hero-yt-{{ section.id }}');
-  if (!iframe) return;
-  var start = parseFloat(iframe.dataset.ytStart) || 0;
-  var end = parseFloat(iframe.dataset.ytEnd) || 0;
+{% javascript %}
+  let youtubeApiPromise;
 
-  // Raw postMessage keep-alive — works even if the full IFrame API object never
-  // initializes (e.g. origin handshake fails). Continuously re-issues play and
-  // loops the trimmed segment so YouTube's center play/pause button never shows.
-  function cmd(func, args) {
-    if (!iframe.contentWindow) return;
-    iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*');
-  }
-  function startKeepAlive() {
-    // Register to receive state messages from the player
-    cmd('addEventListener', ['onStateChange']);
-    setInterval(function () { cmd('playVideo'); }, 800);
-  }
-  // Listen for player state; on ended/paused, jump back to start and resume.
-  window.addEventListener('message', function (ev) {
-    if (typeof ev.data !== 'string' || ev.data.indexOf('"info"') === -1) return;
-    var data;
-    try { data = JSON.parse(ev.data); } catch (e) { return; }
-    if (!data || !data.info) return;
-    var ps = data.info.playerState;
-    if (ps === 0 || ps === 2) { cmd('seekTo', [start, true]); cmd('playVideo'); }
-    if (end > start && typeof data.info.currentTime === 'number' && data.info.currentTime >= end - 0.25) {
-      cmd('seekTo', [start, true]); cmd('playVideo');
-    }
-  });
-  if (iframe.contentWindow) { startKeepAlive(); }
-  else { iframe.addEventListener('load', startKeepAlive); }
+  function getHeroYoutubeApi() {
+    if (typeof window.YT?.Player === 'function') return Promise.resolve(window.YT);
 
-  function loadApi(cb) {
-    if (window.YT && window.YT.Player) { cb(); return; }
-    window.__heroYtCallbacks = window.__heroYtCallbacks || [];
-    window.__heroYtCallbacks.push(cb);
-    if (!document.getElementById('yt-iframe-api')) {
-      var tag = document.createElement('script');
-      tag.id = 'yt-iframe-api';
-      tag.src = 'https://www.youtube.com/iframe_api';
-      document.head.appendChild(tag);
-    }
-    var prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = function () {
-      if (typeof prev === 'function') prev();
-      (window.__heroYtCallbacks || []).forEach(function (fn) { fn(); });
-      window.__heroYtCallbacks = [];
-    };
-  }
+    if (!youtubeApiPromise) {
+      youtubeApiPromise = new Promise((resolve, reject) => {
+        const previousReady = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          resolve(window.YT);
+          if (typeof previousReady === 'function') previousReady.call(window);
+        };
 
-  loadApi(function () {
-    var player = new YT.Player(iframe.id, {
-      events: {
-        onReady: function (e) {
-          e.target.mute();
-          e.target.playVideo();
-          // Keep the trimmed segment looping AND never let it sit paused
-          setInterval(function () {
-            try {
-              var state = player.getPlayerState();
-              // Force play on anything that isn't actively playing (1) so the center button never shows
-              if (state !== 1) { player.mute(); player.playVideo(); }
-              var t = player.getCurrentTime();
-              if (end > start && t >= end - 0.25) { player.seekTo(start, true); }
-            } catch (err) {}
-          }, 150);
-        },
-        onStateChange: function (e) {
-          // Resume immediately on end or pause so YouTube's center button never appears
-          if (e.data === YT.PlayerState.ENDED) { player.seekTo(start, true); player.playVideo(); }
-          if (e.data === YT.PlayerState.PAUSED) { player.playVideo(); }
+        const apiUrl = 'https://www.youtube.com/iframe_api';
+        const script = document.querySelector('script[src="' + apiUrl + '"]') || document.createElement('script');
+        script.addEventListener('error', reject, { once: true });
+        if (!script.isConnected) {
+          script.src = apiUrl;
+          script.async = true;
+          document.head.append(script);
         }
+      });
+    }
+
+    return youtubeApiPromise;
+  }
+
+  class HeroBackgroundVideo extends HTMLElement {
+    connectedCallback() {
+      this.pauseButton = this.querySelector('.hero__video-toggle');
+      this.posterOnly = window.matchMedia('(max-width: 680px), (prefers-reduced-motion: reduce)');
+      this.posterOnly.addEventListener('change', this.syncPlayback);
+      this.pauseButton.addEventListener('click', this.togglePlayback);
+      this.syncPlayback();
+    }
+
+    disconnectedCallback() {
+      this.posterOnly.removeEventListener('change', this.syncPlayback);
+      this.pauseButton.removeEventListener('click', this.togglePlayback);
+      this.removePlayer();
+    }
+
+    syncPlayback = async () => {
+      if (this.posterOnly.matches) {
+        this.removePlayer();
+        return;
       }
-    });
-  });
-})();
-</script>
-{% endif %}
+
+      try {
+        const api = await getHeroYoutubeApi();
+        if (this.isConnected && !this.posterOnly.matches && !this.player) this.createPlayer(api);
+      } catch {
+        this.removePlayer();
+      }
+    };
+
+    createPlayer(api) {
+      const videoId = this.dataset.videoId;
+      const startSeconds = Math.max(0, Number(this.dataset.videoStart) || 0);
+      const endSeconds = Number(this.dataset.videoEnd);
+      this.playerState = api.PlayerState;
+      this.clip = { videoId, startSeconds };
+
+      const playerVars = {
+        controls: 0,
+        disablekb: 1,
+        fs: 0,
+        playsinline: 1,
+        rel: 0,
+        origin: window.location.origin,
+        start: startSeconds
+      };
+      if (endSeconds > startSeconds) {
+        playerVars.end = endSeconds;
+        this.clip.endSeconds = endSeconds;
+      }
+
+      this.playerSlot = document.createElement('div');
+      this.append(this.playerSlot);
+      this.player = new api.Player(this.playerSlot, {
+        videoId,
+        playerVars,
+        events: {
+          onReady: ({ target }) => {
+            if (target !== this.player) return;
+            target.mute();
+            target.playVideo();
+          },
+          onStateChange: this.updatePlayback,
+          onAutoplayBlocked: this.usePosterOnError,
+          onError: this.usePosterOnError
+        }
+      });
+
+      const iframe = this.player.getIframe();
+      iframe.className = this.dataset.videoClass;
+      iframe.tabIndex = -1;
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.setAttribute('allow', 'autoplay; encrypted-media');
+    }
+
+    updatePlayback = ({ data, target }) => {
+      if (target !== this.player) return;
+      if (data === this.playerState.PLAYING && !this.pausedByVisitor) {
+        this.pauseButton.textContent = this.pauseButton.dataset.pauseLabel;
+        if (!this.classList.contains('hero__youtube--playing')) {
+          window.clearTimeout(this.revealTimer);
+          this.revealTimer = window.setTimeout(() => {
+            this.classList.add('hero__youtube--playing');
+            this.pauseButton.hidden = false;
+          }, 700);
+        }
+        return;
+      }
+
+      this.showPoster();
+      if (data === this.playerState.PAUSED) {
+        this.pauseButton.textContent = this.pauseButton.dataset.playLabel;
+      }
+      if (data === this.playerState.ENDED && !this.pausedByVisitor) target.loadVideoById(this.clip);
+    };
+
+    togglePlayback = () => {
+      if (!this.player) return;
+      if (this.pausedByVisitor || this.player.getPlayerState() === this.playerState.PAUSED) {
+        this.pausedByVisitor = false;
+        this.pauseButton.textContent = this.pauseButton.dataset.pauseLabel;
+        this.player.playVideo();
+      } else {
+        this.pausedByVisitor = true;
+        this.pauseButton.textContent = this.pauseButton.dataset.playLabel;
+        this.showPoster();
+        this.player.pauseVideo();
+      }
+    };
+
+    usePosterOnError = ({ target } = {}) => {
+      if (!target || target === this.player) this.removePlayer();
+    };
+
+    showPoster() {
+      window.clearTimeout(this.revealTimer);
+      this.classList.remove('hero__youtube--playing');
+    }
+
+    removePlayer() {
+      this.showPoster();
+      this.pauseButton.hidden = true;
+      this.pausedByVisitor = false;
+      const player = this.player;
+      this.player = null;
+      player?.destroy();
+      this.playerSlot?.remove();
+    }
+  }
+
+  if (!customElements.get('hero-background-video')) {
+    customElements.define('hero-background-video', HeroBackgroundVideo);
+  }
+{% endjavascript %}
+
+{% stylesheet %}
+  .hero__youtube {
+    display: block;
+    height: 100%;
+    background: linear-gradient(135deg, #1a1a1a, #2d2d2d);
+  }
+
+  .hero__youtube .hero__video-embed {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .hero__youtube--playing .hero__video-embed {
+    opacity: 1;
+  }
+
+  .hero__video-toggle {
+    position: absolute;
+    inset-inline-start: 1rem;
+    bottom: 1rem;
+    z-index: 2;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid currentColor;
+    background: rgb(0 0 0 / 75%);
+    color: #fff;
+    font-size: 0.75rem;
+  }
+
+  .hero__video-toggle:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+{% endstylesheet %}
 
 {% schema %}
 {
