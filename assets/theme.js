@@ -121,22 +121,17 @@ window.CartDrawer = (function () {
           <img src="${item.image}" alt="${item.product_title}" loading="lazy">
         </a>
         <div class="cart-item__info">
-          <div class="cart-item__top">
-            <a href="${item.url}" class="cart-item__title">${item.product_title}</a>
-            <span class="cart-item__price">${formatMoney(item.final_line_price)}</span>
-          </div>
+          <a href="${item.url}" class="cart-item__title">${item.product_title}</a>
           ${item.variant_title ? `<div class="cart-item__variant">${item.variant_title}</div>` : ''}
-          <div class="cart-item__row">
+          <div class="cart-item__actions">
             <div class="cart-item__qty">
               <button class="cart-item__qty-btn" data-action="decrease" data-key="${item.key}" data-qty="${item.quantity - 1}">−</button>
               <input class="cart-item__qty-input" type="number" min="0" value="${item.quantity}" data-key="${item.key}" readonly>
               <button class="cart-item__qty-btn" data-action="increase" data-key="${item.key}" data-qty="${item.quantity + 1}">+</button>
             </div>
-            <button class="cart-item__remove" data-key="${item.key}" data-qty="0" aria-label="Retirer">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>
-              <span>Retirer</span>
-            </button>
+            <span class="cart-item__price">${formatMoney(item.final_line_price)}</span>
           </div>
+          <button class="cart-item__remove" data-key="${item.key}" data-qty="0">Retirer</button>
         </div>
       </div>`).join('');
 
