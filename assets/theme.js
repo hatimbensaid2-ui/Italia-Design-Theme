@@ -308,32 +308,45 @@ document.addEventListener('click', function (e) {
 /* ---- Product Gallery (swipe track + thumbnails) ---- */
 (function () {
   const track = document.getElementById('product-gallery-track');
-  const thumbs = Array.from(document.querySelectorAll('.product-gallery__thumb'));
   if (!track) return;
+  const thumbs = Array.from(track.closest('.product-gallery').querySelectorAll('.product-gallery__thumb'));
   const slides = Array.from(track.querySelectorAll('.product-gallery__slide'));
 
-  function setActive(i) {
-    thumbs.forEach(t => t.classList.remove('active'));
-    thumbs[i] && thumbs[i].classList.add('active');
+  function setActive(index) {
+    thumbs.forEach((thumb, thumbIndex) => thumb.classList.toggle('active', thumbIndex === index));
   }
 
-  // Click a thumbnail → scroll the track to that image
+  function slideLeft(slide) {
+    return slide.offsetLeft - slides[0].offsetLeft;
+  }
+
+  function showSlide(index, behavior) {
+    const slide = slides[index];
+    if (!slide) return;
+    track.scrollTo({ left: slideLeft(slide), behavior });
+    setActive(index);
+  }
+
   thumbs.forEach(thumb => {
-    thumb.addEventListener('click', () => {
-      const i = parseInt(thumb.dataset.index, 10) || 0;
-      const slide = slides[i];
-      if (slide) track.scrollTo({ left: slide.offsetLeft, behavior: 'smooth' });
-      setActive(i);
-    });
+    thumb.addEventListener('click', () => showSlide(Number(thumb.dataset.index), 'smooth'));
   });
 
-  // Swiping the track → highlight the matching thumbnail
+  track.addEventListener('variant:image-change', ({ detail: imageId }) => {
+    const index = slides.findIndex(slide => slide.dataset.imageId === imageId);
+    showSlide(index, 'auto');
+  });
+
   let raf;
   track.addEventListener('scroll', () => {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
-      const i = Math.round(track.scrollLeft / track.clientWidth);
-      setActive(i);
+      const scrollLeft = track.scrollLeft;
+      const index = slides.reduce((nearest, slide, i) => {
+        const distance = Math.abs(slideLeft(slide) - scrollLeft);
+        const nearestDistance = Math.abs(slideLeft(slides[nearest]) - scrollLeft);
+        return distance < nearestDistance ? i : nearest;
+      }, 0);
+      setActive(index);
     });
   }, { passive: true });
 
@@ -366,38 +379,35 @@ document.addEventListener('click', function (e) {
       group.querySelectorAll('.variant-swatch').forEach(s => s.classList.remove('active'));
       swatch.classList.add('active');
 
-      const optionIndex = parseInt(swatch.dataset.optionIndex || '0');
       const value = swatch.dataset.value;
       const selectedEl = swatch.closest('.product-option')?.querySelector('.product-option__selected');
       if (selectedEl) selectedEl.textContent = value;
 
-      updateSelectedVariant();
+      updateSelectedVariant(swatch.closest('.product-page'));
     });
   });
 
-  function updateSelectedVariant() {
-    const selectedValues = [];
-    document.querySelectorAll('.variant-swatches').forEach(group => {
-      const active = group.querySelector('.variant-swatch.active');
-      if (active) selectedValues.push(active.dataset.value);
-    });
+  function updateSelectedVariant(productPage) {
+    const selectedValues = Array.from(productPage.querySelectorAll('.variant-swatches'), group =>
+      group.querySelector('.variant-swatch.active')?.dataset.value
+    );
 
     const variants = window.productVariants;
     if (!variants) return;
 
     const match = variants.find(v => {
       const opts = [v.option1, v.option2, v.option3].filter(Boolean);
-      return selectedValues.every((val, i) => opts[i] === val);
+      return selectedValues.length === opts.length && selectedValues.every((val, i) => opts[i] === val);
     });
 
     if (match) {
-      const idInput = document.querySelector('input[name="id"]');
+      const idInput = productPage.querySelector('.product-add-form input[name="id"]');
       if (idInput) idInput.value = match.id;
 
-      const priceEl = document.querySelector('.product-info__price');
+      const priceEl = productPage.querySelector('.product-info__price');
       if (priceEl) priceEl.textContent = formatMoney(match.price);
 
-      const addBtn = document.querySelector('.product-add-form [type="submit"]');
+      const addBtn = productPage.querySelector('.product-add-form [type="submit"]');
       if (addBtn) {
         if (match.available) {
           addBtn.disabled = false;
@@ -406,6 +416,13 @@ document.addEventListener('click', function (e) {
           addBtn.disabled = true;
           addBtn.querySelector('.btn-text').textContent = 'Épuisé';
         }
+      }
+
+      const imageId = match.featured_image?.id;
+      if (imageId) {
+        productPage.querySelector('.product-gallery__track')?.dispatchEvent(
+          new CustomEvent('variant:image-change', { detail: String(imageId) })
+        );
       }
     }
   }

@@ -21,7 +21,7 @@
         {% if product.images.size > 0 %}
           <div class="product-gallery__track" id="product-gallery-track">
             {% for image in product.images %}
-              <div class="product-gallery__slide">
+              <div class="product-gallery__slide" data-image-id="{{ image.id }}">
                 {{ image | image_url: width: 1400 | image_tag: loading: 'lazy', alt: product.title }}
               </div>
             {% endfor %}
