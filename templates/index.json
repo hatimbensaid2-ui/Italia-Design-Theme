@@ -36,15 +36,6 @@
     "usp": {
       "type": "usp-bar",
       "blocks": {
-        "usp_1": {
-          "type": "usp",
-          "disabled": true,
-          "settings": {
-            "icon": "truck",
-            "title": "Livraison Gratuite",
-            "description": "Partout au Maroc dès 6 000 MAD"
-          }
-        },
         "usp_2": {
           "type": "usp",
           "settings": {
@@ -71,7 +62,6 @@
         }
       },
       "block_order": [
-        "usp_1",
         "usp_2",
         "usp_3",
         "usp_4"
