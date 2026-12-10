@@ -165,6 +165,10 @@
                       <button class="product-card__quick-add" disabled style="opacity:.5;cursor:not-allowed;">Épuisé</button>
                     {% endif %}
                   </div>
+
+                  {% if product.available %}
+                    <button class="product-card__add-mini" onclick="CartDrawer.addItem({{ product.variants.first.id }})" aria-label="Ajouter au panier">+</button>
+                  {% endif %}
                 </div>
 
                 <div class="product-card__info">
