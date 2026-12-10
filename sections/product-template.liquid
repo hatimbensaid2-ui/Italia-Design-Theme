@@ -19,13 +19,25 @@
       <!-- Gallery -->
       <div class="product-gallery">
         {% if product.images.size > 0 %}
-          <div class="product-gallery__track" id="product-gallery-track">
-            {% for image in product.images %}
-              <div class="product-gallery__slide">
-                {{ image | image_url: width: 1400 | image_tag: loading: 'lazy', alt: product.title }}
-              </div>
-            {% endfor %}
+          <div class="product-gallery__viewport">
+            <div class="product-gallery__track" id="product-gallery-track">
+              {% for image in product.images %}
+                <div class="product-gallery__slide">
+                  {{ image | image_url: width: 1400 | image_tag: loading: 'lazy', alt: product.title }}
+                </div>
+              {% endfor %}
+            </div>
+            {% if product.images.size > 1 %}
+              <span class="product-gallery__counter" id="product-gallery-counter">1 / {{ product.images.size }}</span>
+            {% endif %}
           </div>
+          {% if product.images.size > 1 %}
+            <div class="product-gallery__dots" id="product-gallery-dots">
+              {% for image in product.images %}
+                <span class="product-gallery__dot{% if forloop.first %} active{% endif %}" data-index="{{ forloop.index0 }}"></span>
+              {% endfor %}
+            </div>
+          {% endif %}
         {% else %}
           <div class="product-gallery__main"><div style="background:var(--color-surface);width:100%;aspect-ratio:4/5;"></div></div>
         {% endif %}
@@ -55,12 +67,17 @@
           {% if product.compare_at_price > product.price %}
             <span class="product-info__price--compare">{{ product.compare_at_price | money }}</span>
           {% endif %}
+          {% if product.available %}
+            <span class="product-stock product-stock--in">En stock</span>
+          {% else %}
+            <span class="product-stock product-stock--out">Épuisé</span>
+          {% endif %}
         </div>
 
         <hr class="product-divider">
 
         <!-- Add to Cart Form -->
-        <form action="/cart/add" method="post" class="product-add-form">
+        <form action="/cart/add" method="post" class="product-add-form" id="product-form">
           <input type="hidden" name="id" value="{{ product.variants.first.id }}">
 
           <!-- Variant Options -->
@@ -71,13 +88,24 @@
                   {{ option.name }}
                   <span class="product-option__selected">{{ option.selected_value }}</span>
                 </div>
-                <div class="variant-swatches">
-                  {% for value in option.values %}
-                    <button type="button" class="variant-swatch{% if option.selected_value == value %} active{% endif %}" data-value="{{ value }}" data-option-index="{{ forloop.parentloop.index0 }}">
-                      {{ value }}
-                    </button>
-                  {% endfor %}
-                </div>
+                {% if option.values.size > 3 %}
+                  <div class="product-select">
+                    <select class="product-select__input" data-option-index="{{ forloop.index0 }}" aria-label="{{ option.name }}">
+                      {% for value in option.values %}
+                        <option value="{{ value | escape }}"{% if option.selected_value == value %} selected{% endif %}>{{ value }}</option>
+                      {% endfor %}
+                    </select>
+                    <svg class="product-select__caret" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6"/></svg>
+                  </div>
+                {% else %}
+                  <div class="variant-swatches">
+                    {% for value in option.values %}
+                      <button type="button" class="variant-swatch{% if option.selected_value == value %} active{% endif %}" data-value="{{ value }}" data-option-index="{{ forloop.parentloop.index0 }}">
+                        {{ value }}
+                      </button>
+                    {% endfor %}
+                  </div>
+                {% endif %}
               </div>
             {% endfor %}
           {% endunless %}
@@ -160,6 +188,17 @@
       </div>
 
     </div>
+  </div>
+
+  <!-- Sticky add-to-cart bar (mobile) -->
+  <div class="pdp-sticky-bar" id="pdp-sticky-bar">
+    <div class="pdp-sticky-bar__price">
+      <small>Total</small>
+      <span class="pdp-sticky-bar__amount product-info__price">{{ product.price | money }}</span>
+    </div>
+    <button type="submit" form="product-form" class="btn btn--primary pdp-sticky-bar__btn" {% unless product.available %}disabled{% endunless %}>
+      <span class="btn-text">{% if product.available %}Ajouter au panier{% else %}Épuisé{% endif %}</span>
+    </button>
   </div>
 </section>
 

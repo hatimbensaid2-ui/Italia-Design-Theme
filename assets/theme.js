@@ -311,20 +311,32 @@ document.addEventListener('click', function (e) {
   const thumbs = Array.from(document.querySelectorAll('.product-gallery__thumb'));
   if (!track) return;
   const slides = Array.from(track.querySelectorAll('.product-gallery__slide'));
+  const dots = Array.from(document.querySelectorAll('.product-gallery__dot'));
+  const counter = document.getElementById('product-gallery-counter');
+  const total = slides.length;
 
   function setActive(i) {
     thumbs.forEach(t => t.classList.remove('active'));
     thumbs[i] && thumbs[i].classList.add('active');
+    dots.forEach(d => d.classList.remove('active'));
+    dots[i] && dots[i].classList.add('active');
+    if (counter) counter.textContent = (i + 1) + ' / ' + total;
+  }
+
+  function goTo(i) {
+    const slide = slides[i];
+    if (slide) track.scrollTo({ left: slide.offsetLeft, behavior: 'smooth' });
+    setActive(i);
   }
 
   // Click a thumbnail → scroll the track to that image
   thumbs.forEach(thumb => {
-    thumb.addEventListener('click', () => {
-      const i = parseInt(thumb.dataset.index, 10) || 0;
-      const slide = slides[i];
-      if (slide) track.scrollTo({ left: slide.offsetLeft, behavior: 'smooth' });
-      setActive(i);
-    });
+    thumb.addEventListener('click', () => goTo(parseInt(thumb.dataset.index, 10) || 0));
+  });
+
+  // Click a dot → scroll the track to that image
+  dots.forEach(dot => {
+    dot.addEventListener('click', () => goTo(parseInt(dot.dataset.index, 10) || 0));
   });
 
   // Swiping the track → highlight the matching thumbnail
@@ -355,32 +367,41 @@ document.addEventListener('click', function (e) {
   els.forEach(el => io.observe(el));
 })();
 
-/* ---- Variant selector ---- */
+/* ---- Variant selector (swatches + dropdowns) ---- */
 (function () {
-  const swatches = document.querySelectorAll('.variant-swatch');
-  if (!swatches.length) return;
+  const options = Array.from(document.querySelectorAll('.product-option'));
+  if (!options.length) return;
 
-  swatches.forEach(swatch => {
+  // Swatch buttons
+  document.querySelectorAll('.variant-swatch').forEach(swatch => {
     swatch.addEventListener('click', () => {
       const group = swatch.closest('.variant-swatches');
       group.querySelectorAll('.variant-swatch').forEach(s => s.classList.remove('active'));
       swatch.classList.add('active');
-
-      const optionIndex = parseInt(swatch.dataset.optionIndex || '0');
-      const value = swatch.dataset.value;
       const selectedEl = swatch.closest('.product-option')?.querySelector('.product-option__selected');
-      if (selectedEl) selectedEl.textContent = value;
+      if (selectedEl) selectedEl.textContent = swatch.dataset.value;
+      updateSelectedVariant();
+    });
+  });
 
+  // Dropdown selects
+  document.querySelectorAll('.product-select__input').forEach(sel => {
+    sel.addEventListener('change', () => {
+      const selectedEl = sel.closest('.product-option')?.querySelector('.product-option__selected');
+      if (selectedEl) selectedEl.textContent = sel.value;
       updateSelectedVariant();
     });
   });
 
   function updateSelectedVariant() {
-    const selectedValues = [];
-    document.querySelectorAll('.variant-swatches').forEach(group => {
-      const active = group.querySelector('.variant-swatch.active');
-      if (active) selectedValues.push(active.dataset.value);
-    });
+    // Collect one value per option, in DOM (option) order
+    const selectedValues = options.map(opt => {
+      const active = opt.querySelector('.variant-swatch.active');
+      if (active) return active.dataset.value;
+      const sel = opt.querySelector('.product-select__input');
+      if (sel) return sel.value;
+      return null;
+    }).filter(v => v !== null);
 
     const variants = window.productVariants;
     if (!variants) return;
@@ -394,19 +415,17 @@ document.addEventListener('click', function (e) {
       const idInput = document.querySelector('input[name="id"]');
       if (idInput) idInput.value = match.id;
 
-      const priceEl = document.querySelector('.product-info__price');
-      if (priceEl) priceEl.textContent = formatMoney(match.price);
+      // Update every price label (main + sticky bar)
+      document.querySelectorAll('.product-info__price').forEach(el => {
+        el.textContent = formatMoney(match.price);
+      });
 
-      const addBtn = document.querySelector('.product-add-form [type="submit"]');
-      if (addBtn) {
-        if (match.available) {
-          addBtn.disabled = false;
-          addBtn.querySelector('.btn-text').textContent = 'Ajouter au panier';
-        } else {
-          addBtn.disabled = true;
-          addBtn.querySelector('.btn-text').textContent = 'Épuisé';
-        }
-      }
+      // Update both add-to-cart buttons (main + sticky)
+      document.querySelectorAll('.product-add-form [type="submit"], .pdp-sticky-bar__btn').forEach(btn => {
+        btn.disabled = !match.available;
+        const txt = btn.querySelector('.btn-text');
+        if (txt) txt.textContent = match.available ? 'Ajouter au panier' : 'Épuisé';
+      });
     }
   }
 
