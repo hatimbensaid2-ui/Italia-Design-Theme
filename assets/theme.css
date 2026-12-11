@@ -1573,17 +1573,17 @@ body.template-index main > section:first-child {
 
 .collection-header {
   background: var(--color-surface);
-  padding: 4rem 0;
+  padding: 2.5rem 0;
   text-align: center;
   border-bottom: 1px solid var(--color-border);
 }
 
-.collection-header__media { margin-bottom: 1.5rem; }
+.collection-header__media { display: none; }
 
 .collection-header__title {
   font-family: var(--font-heading);
   font-size: clamp(2rem, 4vw, 3.5rem);
-  margin-bottom: 0.75rem;
+  margin-bottom: 0;
 }
 
 .collection-header__desc {

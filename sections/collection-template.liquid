@@ -26,11 +26,6 @@
 <!-- Collection Header -->
 <div class="collection-header">
   <div class="container">
-    {% if collection.image %}
-      <div class="collection-header__media">
-        {{ collection.image | image_url: width: 1400 | image_tag: loading: 'eager', alt: collection.title, style: 'max-height:300px;width:100%;object-fit:cover;' }}
-      </div>
-    {% endif %}
     <h1 class="collection-header__title">{{ collection.title }}</h1>
   </div>
 </div>
