@@ -12,7 +12,7 @@
     "product_main": {
       "type": "product-template",
       "settings": {
-        "show_breadcrumb": true,
+        "show_breadcrumb": false,
         "center_mobile": true,
         "shipping_text": "Livraison partout au Maroc",
         "warranty_text": "Garantie 2 ans fabricant",
