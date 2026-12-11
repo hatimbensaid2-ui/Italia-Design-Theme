@@ -2851,6 +2851,8 @@ body.template-index main > section:first-child {
   /* On phones the hover bar can't be reached — use the compact round + button */
   .product-card__actions { display: none; }
   .product-card__add-mini { display: flex; }
+  /* Hide the big collection header image + title on mobile (circular menu gives context) */
+  .collection-header { display: none; }
   .collections-grid { grid-template-columns: 1fr; }
   .testimonials-grid { grid-template-columns: 1fr; }
   .footer-grid { grid-template-columns: 1fr; gap: 2.5rem; }
