@@ -59,7 +59,7 @@
         </button>
       {% endif %}
       <button class="header-icon-btn" data-cart-open aria-label="Panier ({{ cart.item_count }} articles)">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 7H4l1-7z"/></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M7 9h10l.8 9.5a1.5 1.5 0 0 1-1.5 1.6H7.7a1.5 1.5 0 0 1-1.5-1.6L7 9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9.3 9V7.6a2.7 2.7 0 0 1 5.4 0V9"/></svg>
         <span class="cart-count" {% if cart.item_count == 0 %}style="display:none"{% endif %}>{{ cart.item_count }}</span>
       </button>
     </div>

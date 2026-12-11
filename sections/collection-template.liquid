@@ -56,6 +56,26 @@
 
       <div class="collection-main">
 
+        {%- comment -%} Circular sub-collection menu (shown on mobile in place of the sidebar) {%- endcomment -%}
+        {% if has_sidebar and group_parent.links.size > 0 %}
+          <div class="subcat-nav">
+            <a class="subcat-nav__title" href="{{ group_parent.url }}">{{ group_parent.title }}</a>
+            <nav class="subcat-circles">
+              {% for child in group_parent.links %}
+                {% assign child_col = child.object %}
+                <a href="{{ child.url }}" class="subcat-circle{% if child.url == collection.url %} active{% endif %}">
+                  <span class="subcat-circle__img">
+                    {% if child_col.image %}
+                      {{ child_col.image | image_url: width: 180 | image_tag: loading: 'lazy', alt: child.title }}
+                    {% endif %}
+                  </span>
+                  <span class="subcat-circle__label">{{ child.title }}</span>
+                </a>
+              {% endfor %}
+            </nav>
+          </div>
+        {% endif %}
+
         {%- comment -%} Promo banner {%- endcomment -%}
         {% if section.settings.show_promo %}
           <a class="collection-promo"
@@ -165,6 +185,10 @@
                       <button class="product-card__quick-add" disabled style="opacity:.5;cursor:not-allowed;">Épuisé</button>
                     {% endif %}
                   </div>
+
+                  {% if product.available %}
+                    <button class="product-card__add-mini" onclick="CartDrawer.addItem({{ product.variants.first.id }})" aria-label="Ajouter au panier">+</button>
+                  {% endif %}
                 </div>
 
                 <div class="product-card__info">
