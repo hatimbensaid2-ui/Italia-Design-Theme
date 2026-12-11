@@ -1,48 +1,39 @@
 <section class="hero{% if section.settings.full_height %} hero--full{% endif %}{% if section.settings.video_display == 'letterbox' and section.settings.hero_video != blank %} hero--video-letterbox{% endif %}" style="{% unless section.settings.video_display == 'letterbox' and section.settings.hero_video != blank %}min-height:{{ section.settings.min_height }}vh;{% endunless %}">
 
   <div class="hero__media">
-    {% if section.settings.hero_video != blank %}
+    {% if section.settings.hero_native_video != blank %}
+      {{ section.settings.hero_native_video | video_tag: image_size: '1920x', autoplay: true, loop: true, muted: true, controls: false, preload: 'auto' }}
+    {% elsif section.settings.video_url != blank %}
+      <video autoplay muted loop playsinline preload="auto"{% if section.settings.image %} poster="{{ section.settings.image | image_url: width: 1920 }}"{% endif %}>
+        <source src="{{ section.settings.video_url }}" type="video/mp4">
+      </video>
+    {% elsif section.settings.hero_video != blank %}
       {% assign vid = section.settings.hero_video %}
       {% assign vid_class = 'hero__video-embed' %}
       {% if section.settings.video_display == 'letterbox' %}{% assign vid_class = 'hero__video-embed hero__video-embed--letterbox' %}{% endif %}
       {% if vid.type == 'youtube' %}
-        <hero-background-video
-          class="hero__youtube"
-          data-video-id="{{ vid.id | escape }}"
-          data-video-class="{{ vid_class }}"
-          data-video-start="{{ section.settings.video_start | default: 0 }}"
-          data-video-end="{{ section.settings.video_end | default: 0 }}"
-        >
-          {% if section.settings.image %}
-            {{ section.settings.image | image_url: width: 1920 | image_tag: widths: '480, 680, 960, 1440, 1920', sizes: '100vw', loading: 'eager', alt: '' }}
-          {% endif %}
-          <button
-            type="button"
-            class="hero__video-toggle"
-            data-pause-label="{{ 'sections.hero.pause_video' | t | escape }}"
-            data-play-label="{{ 'sections.hero.play_video' | t | escape }}"
-            hidden
-          >
-            {{ 'sections.hero.pause_video' | t }}
-          </button>
-        </hero-background-video>
+        {% assign yt_src = 'https://www.youtube.com/embed/' | append: vid.id | append: '?autoplay=1&mute=1&loop=1&playlist=' | append: vid.id | append: '&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&disablekb=1&iv_load_policy=3' %}
+        {% if section.settings.video_start != blank %}{% assign yt_src = yt_src | append: '&start=' | append: section.settings.video_start %}{% endif %}
+        {% if section.settings.video_end != blank %}{% assign yt_src = yt_src | append: '&end=' | append: section.settings.video_end %}{% endif %}
+        <iframe class="{{ vid_class }}"
+          src="{{ yt_src }}"
+          frameborder="0" allow="autoplay; encrypted-media" allowfullscreen
+          tabindex="-1" aria-hidden="true"
+          title="{{ section.settings.heading | escape }}"></iframe>
       {% elsif vid.type == 'vimeo' %}
         {% assign vm_src = 'https://player.vimeo.com/video/' | append: vid.id | append: '?autoplay=1&muted=1&loop=1&background=1' %}
         {% if section.settings.video_start != blank %}{% assign vm_src = vm_src | append: '#t=' | append: section.settings.video_start | append: 's' %}{% endif %}
         <iframe class="{{ vid_class }}"
           src="{{ vm_src }}"
           frameborder="0" allow="autoplay; fullscreen" allowfullscreen
+          tabindex="-1" aria-hidden="true"
           title="{{ section.settings.heading | escape }}"></iframe>
-        {% if section.settings.image %}
-          <img class="hero__media-mobile" src="{{ section.settings.image | image_url: width: 1200 }}" alt="{{ section.settings.heading | escape }}" loading="eager">
-        {% else %}
-          <div class="hero__media-mobile" style="background:linear-gradient(135deg,#1a1a1a 0%,#2d2d2d 100%);"></div>
-        {% endif %}
       {% endif %}
-    {% elsif section.settings.video_url != blank %}
-      <video autoplay muted loop playsinline>
-        <source src="{{ section.settings.video_url }}" type="video/mp4">
-      </video>
+      {% if section.settings.image %}
+        <img class="hero__media-mobile" src="{{ section.settings.image | image_url: width: 1200 }}" alt="{{ section.settings.heading | escape }}" loading="eager">
+      {% else %}
+        <div class="hero__media-mobile" style="background:linear-gradient(135deg,#1a1a1a 0%,#2d2d2d 100%);"></div>
+      {% endif %}
     {% elsif section.settings.image %}
       {{ section.settings.image | image_url: width: 2000 | image_tag: loading: 'eager', alt: section.settings.heading }}
     {% else %}
@@ -85,211 +76,15 @@
 
 </section>
 
-{% javascript %}
-  let youtubeApiPromise;
-
-  function getHeroYoutubeApi() {
-    if (typeof window.YT?.Player === 'function') return Promise.resolve(window.YT);
-
-    if (!youtubeApiPromise) {
-      youtubeApiPromise = new Promise((resolve, reject) => {
-        const previousReady = window.onYouTubeIframeAPIReady;
-        window.onYouTubeIframeAPIReady = () => {
-          resolve(window.YT);
-          if (typeof previousReady === 'function') previousReady.call(window);
-        };
-
-        const apiUrl = 'https://www.youtube.com/iframe_api';
-        const script = document.querySelector('script[src="' + apiUrl + '"]') || document.createElement('script');
-        script.addEventListener('error', reject, { once: true });
-        if (!script.isConnected) {
-          script.src = apiUrl;
-          script.async = true;
-          document.head.append(script);
-        }
-      });
-    }
-
-    return youtubeApiPromise;
-  }
-
-  class HeroBackgroundVideo extends HTMLElement {
-    connectedCallback() {
-      this.pauseButton = this.querySelector('.hero__video-toggle');
-      this.posterOnly = window.matchMedia('(max-width: 680px), (prefers-reduced-motion: reduce)');
-      this.posterOnly.addEventListener('change', this.syncPlayback);
-      this.pauseButton.addEventListener('click', this.togglePlayback);
-      this.syncPlayback();
-    }
-
-    disconnectedCallback() {
-      this.posterOnly.removeEventListener('change', this.syncPlayback);
-      this.pauseButton.removeEventListener('click', this.togglePlayback);
-      this.removePlayer();
-    }
-
-    syncPlayback = async () => {
-      if (this.posterOnly.matches) {
-        this.removePlayer();
-        return;
-      }
-
-      try {
-        const api = await getHeroYoutubeApi();
-        if (this.isConnected && !this.posterOnly.matches && !this.player) this.createPlayer(api);
-      } catch {
-        this.removePlayer();
-      }
-    };
-
-    createPlayer(api) {
-      const videoId = this.dataset.videoId;
-      const startSeconds = Math.max(0, Number(this.dataset.videoStart) || 0);
-      const endSeconds = Number(this.dataset.videoEnd);
-      this.playerState = api.PlayerState;
-      this.clip = { videoId, startSeconds };
-
-      const playerVars = {
-        controls: 0,
-        disablekb: 1,
-        fs: 0,
-        playsinline: 1,
-        rel: 0,
-        origin: window.location.origin,
-        start: startSeconds
-      };
-      if (endSeconds > startSeconds) {
-        playerVars.end = endSeconds;
-        this.clip.endSeconds = endSeconds;
-      }
-
-      this.playerSlot = document.createElement('div');
-      this.append(this.playerSlot);
-      this.player = new api.Player(this.playerSlot, {
-        videoId,
-        playerVars,
-        events: {
-          onReady: ({ target }) => {
-            if (target !== this.player) return;
-            target.mute();
-            target.playVideo();
-          },
-          onStateChange: this.updatePlayback,
-          onAutoplayBlocked: this.usePosterOnError,
-          onError: this.usePosterOnError
-        }
-      });
-
-      const iframe = this.player.getIframe();
-      iframe.className = this.dataset.videoClass;
-      iframe.tabIndex = -1;
-      iframe.setAttribute('aria-hidden', 'true');
-      iframe.setAttribute('allow', 'autoplay; encrypted-media');
-    }
-
-    updatePlayback = ({ data, target }) => {
-      if (target !== this.player) return;
-      if (data === this.playerState.PLAYING && !this.pausedByVisitor) {
-        this.pauseButton.textContent = this.pauseButton.dataset.pauseLabel;
-        if (!this.classList.contains('hero__youtube--playing')) {
-          window.clearTimeout(this.revealTimer);
-          this.revealTimer = window.setTimeout(() => {
-            this.classList.add('hero__youtube--playing');
-            this.pauseButton.hidden = false;
-          }, 700);
-        }
-        return;
-      }
-
-      this.showPoster();
-      if (data === this.playerState.PAUSED) {
-        this.pauseButton.textContent = this.pauseButton.dataset.playLabel;
-      }
-      if (data === this.playerState.ENDED && !this.pausedByVisitor) target.loadVideoById(this.clip);
-    };
-
-    togglePlayback = () => {
-      if (!this.player) return;
-      if (this.pausedByVisitor || this.player.getPlayerState() === this.playerState.PAUSED) {
-        this.pausedByVisitor = false;
-        this.pauseButton.textContent = this.pauseButton.dataset.pauseLabel;
-        this.player.playVideo();
-      } else {
-        this.pausedByVisitor = true;
-        this.pauseButton.textContent = this.pauseButton.dataset.playLabel;
-        this.showPoster();
-        this.player.pauseVideo();
-      }
-    };
-
-    usePosterOnError = ({ target } = {}) => {
-      if (!target || target === this.player) this.removePlayer();
-    };
-
-    showPoster() {
-      window.clearTimeout(this.revealTimer);
-      this.classList.remove('hero__youtube--playing');
-    }
-
-    removePlayer() {
-      this.showPoster();
-      this.pauseButton.hidden = true;
-      this.pausedByVisitor = false;
-      const player = this.player;
-      this.player = null;
-      player?.destroy();
-      this.playerSlot?.remove();
-    }
-  }
-
-  if (!customElements.get('hero-background-video')) {
-    customElements.define('hero-background-video', HeroBackgroundVideo);
-  }
-{% endjavascript %}
-
-{% stylesheet %}
-  .hero__youtube {
-    display: block;
-    height: 100%;
-    background: linear-gradient(135deg, #1a1a1a, #2d2d2d);
-  }
-
-  .hero__youtube .hero__video-embed {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .hero__youtube--playing .hero__video-embed {
-    opacity: 1;
-  }
-
-  .hero__video-toggle {
-    position: absolute;
-    inset-inline-start: 1rem;
-    bottom: 1rem;
-    z-index: 2;
-    min-height: 44px;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid currentColor;
-    background: rgb(0 0 0 / 75%);
-    color: #fff;
-    font-size: 0.75rem;
-  }
-
-  .hero__video-toggle:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 3px;
-  }
-{% endstylesheet %}
-
 {% schema %}
 {
   "name": "Bannière héro",
   "settings": [
     { "type": "image_picker", "id": "image", "label": "Image" },
-    { "type": "video_url", "id": "hero_video", "accept": ["youtube", "vimeo"], "label": "Vidéo YouTube / Vimeo", "info": "Collez le lien YouTube ou Vimeo. La vidéo s'affiche en fond, en lecture automatique et muette." },
+    { "type": "video", "id": "hero_native_video", "label": "Vidéo (hébergée sur Shopify)", "info": "Recommandé : importez votre vidéo dans Shopify (Contenu → Fichiers), puis sélectionnez-la ici. Lecture automatique, muette et en boucle." },
+    { "type": "video_url", "id": "hero_video", "accept": ["youtube", "vimeo"], "label": "Vidéo YouTube / Vimeo", "info": "Alternative : collez un lien YouTube ou Vimeo." },
     { "type": "select", "id": "video_display", "label": "Mode d'affichage vidéo", "options": [{"value":"cover","label":"Plein écran (recadré)"},{"value":"letterbox","label":"Mode horizontal — H (sans recadrage)"}], "default": "cover" },
-    { "type": "number", "id": "video_start", "label": "Début vidéo (secondes)", "info": "Laissez vide pour commencer au début (YouTube uniquement)." },
+    { "type": "number", "id": "video_start", "label": "Début vidéo (secondes)", "info": "Laissez vide pour commencer au début (YouTube / Vimeo)." },
     { "type": "number", "id": "video_end", "label": "Fin vidéo (secondes)", "info": "Laissez vide pour aller jusqu'à la fin (YouTube uniquement)." },
     { "type": "text", "id": "video_url", "label": "URL vidéo (.mp4)", "info": "Alternative : lien direct vers un fichier .mp4." },
     { "type": "text", "id": "overline", "label": "Surtitre", "default": "Collection 2025" },
