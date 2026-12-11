@@ -350,6 +350,7 @@ body.template-index main > section:first-child {
 .mobile-menu-sub__link.active { color: var(--color-accent, #c9a96e) !important; }
 
 .mobile-menu-logo { display: inline-flex; align-items: center; }
+.mobile-menu-logo__img { display: block; max-height: 42px; width: auto; }
 
 .header-logo {
   display: flex;
@@ -2280,13 +2281,6 @@ body.template-index main > section:first-child {
 
 .cart-item__info { min-width: 0; }
 
-.cart-item__top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.6rem;
-}
-
 .cart-item__title {
   font-size: 0.9rem;
   font-weight: 500;
@@ -2301,7 +2295,6 @@ body.template-index main > section:first-child {
   font-size: 0.75rem;
   color: var(--color-text-muted);
   margin-top: 0.3rem;
-  margin-bottom: 0.75rem;
 }
 
 .cart-item__row {
@@ -2342,10 +2335,9 @@ body.template-index main > section:first-child {
 }
 
 .cart-item__price {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
-  white-space: nowrap;
-  flex: 0 0 auto;
+  margin: 0.5rem 0 0.75rem;
 }
 
 .cart-item__remove {
@@ -2780,6 +2772,10 @@ body.template-index main > section:first-child {
   .header-inner { gap: 0; padding: 0 1rem; justify-content: space-between; position: relative; }
   .header-logo { position: absolute; left: 50%; transform: translateX(-50%); }
   .header-icon-btn--desktop { display: none; }
+  /* Keep the search + cart icons tight and balanced on the right */
+  .header-actions { gap: 0.15rem; }
+  .header-icon-btn { width: 34px; height: 34px; }
+  .mobile-menu-btn { width: 34px; height: 34px; margin-left: -6px; }
   .collection-layout--with-sidebar { grid-template-columns: 1fr; gap: 1.5rem; }
   /* Hide the vertical text sidebar; use the circular image menu instead */
   .collection-sidebar { display: none; }

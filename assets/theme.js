@@ -121,11 +121,9 @@ window.CartDrawer = (function () {
           <img src="${item.image}" alt="${item.product_title}" loading="lazy">
         </a>
         <div class="cart-item__info">
-          <div class="cart-item__top">
-            <a href="${item.url}" class="cart-item__title">${item.product_title}</a>
-            <span class="cart-item__price">${formatMoney(item.final_line_price)}</span>
-          </div>
+          <a href="${item.url}" class="cart-item__title">${item.product_title}</a>
           ${item.variant_title ? `<div class="cart-item__variant">${item.variant_title}</div>` : ''}
+          <div class="cart-item__price">${formatMoney(item.final_line_price)}</div>
           <div class="cart-item__row">
             <div class="cart-item__qty">
               <button class="cart-item__qty-btn" data-action="decrease" data-key="${item.key}" data-qty="${item.quantity - 1}">−</button>
