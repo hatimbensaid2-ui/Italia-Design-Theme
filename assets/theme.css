@@ -2365,9 +2365,9 @@ body.template-index main > section:first-child {
 
 .cart-subtotal {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: baseline;
-  gap: 0.75rem;
+  gap: 0.6rem;
   margin-bottom: 0.5rem;
 }
 
