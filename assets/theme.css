@@ -1790,6 +1790,10 @@ body.template-index main > section:first-child {
   align-items: start;
 }
 
+/* Let both columns shrink to their track so nothing widens the page */
+.product-gallery,
+.product-info { min-width: 0; }
+
 .product-gallery {
   position: sticky;
   top: 100px;
@@ -2760,7 +2764,7 @@ body.template-index main > section:first-child {
   .split-content { padding: 3rem 2rem; }
   /* Product page mobile — full-bleed image, no top space, like reference */
   .breadcrumb { display: none; }
-  .product-page { padding: 0 0 6rem; }
+  .product-page { padding: 0 0 6rem; overflow-x: hidden; }
   .product-layout { grid-template-columns: 1fr; gap: 1.5rem; }
   .product-gallery { position: static; margin: 0 -1.25rem; }
   .product-gallery__track { border-radius: 0; }
