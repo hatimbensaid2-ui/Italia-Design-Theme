@@ -1650,6 +1650,9 @@ body.template-index main > section:first-child {
   align-items: start;
 }
 
+/* Let the main column shrink to its track so full-bleed rows don't widen the page */
+.collection-main { min-width: 0; }
+
 .collection-sidebar {
   position: sticky;
   top: 100px;
